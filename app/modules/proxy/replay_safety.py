@@ -1528,7 +1528,7 @@ def _codex_context_replay_projection(payload: Mapping[str, JsonValue]) -> dict[s
             if identifier not in (None, ""):
                 prefix = prefixes.get(item_type, "at_" if item_type == "additional_tools" else "msg_")
                 server_label = item_type in {"function_call", "custom_tool_call"} or (
-                    item_type == "message" and item.get("role") == "assistant"
+                    item.get("type", "message") == "message" and item.get("role") == "assistant"
                 )
                 if not _is_codex_local_item_id(identifier, prefix) and not (
                     server_label

@@ -93,3 +93,41 @@ def test_context_rejects_non_string_item_type_without_rewriting(context_request,
     original = copy.deepcopy(context_request)
     assert not responses_payload_is_account_neutral_fresh_replay(context_request)
     assert context_request == original
+
+
+@pytest.mark.parametrize("explicit_type", [True, False])
+def test_resumed_assistant_text_with_inline_label(context_request, explicit_type):
+    assistant = {
+        "role": "assistant",
+        "id": "msg_" + "a" * 50,
+        "content": [{"type": "output_text", "text": "Ready."}],
+    }
+    if explicit_type:
+        assistant["type"] = "message"
+    context_request["input"].extend([assistant, {"role": "user", "content": "Continue"}])
+    original = copy.deepcopy(context_request)
+    assert responses_payload_is_account_neutral_fresh_replay(context_request)
+    assert context_request == original
+    for field, value in (("previous_response_id", "resp_owner"), ("conversation", "conv_owner")):
+        assert not responses_payload_is_account_neutral_fresh_replay(context_request | {field: value})
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"role": "user", "content": "Continue"},
+        {"id": "msg_" + "a" * 49},
+        {"id": "msg_" + "G" * 50},
+        {"type": None},
+        {"content": []},
+        {"content": [{"type": "input_file", "file_id": "file_owner"}]},
+    ],
+)
+def test_implicit_assistant_message_still_requires_complete_inline_text(context_request, changes):
+    assistant = {
+        "role": "assistant",
+        "id": "msg_" + "a" * 50,
+        "content": [{"type": "output_text", "text": "Ready."}],
+    }
+    context_request["input"].append(assistant | changes)
+    assert not responses_payload_is_account_neutral_fresh_replay(context_request)
